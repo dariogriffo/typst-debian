@@ -1,0 +1,106 @@
+name: Build typst for Debian
+
+on:
+  workflow_dispatch:
+    inputs:
+      typst_version:
+        description: The version of typst to build.
+        type: string
+        required: true
+      build_version:
+        description: The build version.
+        type: string
+        required: true
+      architecture:
+        description: Architecture to build (amd64, arm64, armhf, riscv64, or 'all' for all architectures)
+        type: choice
+        default: 'all'
+        options:
+          - 'all'
+          - 'amd64'
+          - 'arm64'
+          - 'armhf'
+          - 'riscv64'
+
+permissions:
+  contents: write
+
+# One build at a time in this repo: a manual dispatch and an automatic one
+# (check-upstream.yml, or upstream_watch.py on the mirror) queue instead of
+# racing each other for the same release tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build-typst:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout typst-debian
+        uses: actions/checkout@v4
+
+      - name: Validate upstream license permits paid distribution
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./validate_license.sh ${{ inputs.typst_version }}
+
+      - name: Build typst
+        run: ./build.sh ${{ inputs.typst_version }} ${{ inputs.build_version }} ${{ inputs.architecture }}
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact
+          path: typst_*.deb
+
+  build-src:
+    name: Build Source Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout typst-debian
+        uses: actions/checkout@v4
+
+      - name: Install dpkg-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dpkg-dev devscripts wget ca-certificates
+
+      - name: Build source packages
+        run: ./build_src.sh ${{ inputs.typst_version }} ${{ inputs.build_version }}
+
+      - name: Upload Source Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-artifact
+          path: |
+            typst_*.dsc
+            typst_*.orig.tar.gz
+            typst_*.debian.tar.xz
+
+  release-typst:
+    name: Release typst for Debian
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [build-typst, build-src]
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: artifact
+
+      - name: Download Source Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: source-artifact
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          files: |
+            typst_*.deb
+            typst_*.dsc
+            typst_*.orig.tar.gz
+            typst_*.debian.tar.xz
+          name: ${{ inputs.typst_version }}+${{ inputs.build_version }}
+          tag_name: ${{ inputs.typst_version }}+${{ inputs.build_version }}
+          fail_on_unmatched_files: true

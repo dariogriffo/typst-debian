@@ -1,0 +1,29 @@
+Source: typst
+Section: text
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Build-Depends: debhelper-compat (= 13), wget, ca-certificates, xz-utils
+Standards-Version: 4.6.2
+Homepage: https://typst.app
+Rules-Requires-Root: no
+
+Package: typst
+Architecture: amd64 arm64 armhf riscv64
+Depends: ${misc:Depends}, ${typst:Depends}
+Suggests: xdg-utils
+Description: markup-based typesetting system, a modern alternative to LaTeX
+ Typst is a typesetting system built for scientific and technical writing.
+ Documents are written in a lightweight markup language with built-in
+ formatting for headings, lists, math and bibliographies, plus a scripting
+ language for templates and custom functions. The typst command compiles
+ .typ files to PDF, PNG, SVG and (experimentally) HTML, and "typst watch"
+ recompiles incrementally on every save.
+ .
+ Packages and templates from Typst Universe are downloaded on first use
+ and cached in your home directory. Bash, zsh and fish completions are
+ included.
+ .
+ Updates come through apt. Upstream builds include "typst update", a
+ self-updater; it cannot replace this package's /usr/bin/typst without
+ root, and running it with sudo would only be undone by the next apt
+ upgrade, so leave it unused.

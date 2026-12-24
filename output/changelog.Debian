@@ -1,0 +1,17 @@
+typst (FULL_VERSION) stable; urgency=low
+
+  ## v0.15.1 (2026-07-17)
+
+  - New Computer Modern fonts updated to 8.1.1: the regular math weight no
+    longer uses the old calligraphic letterforms.
+  - Math: alignment points inside `lr` / matched delimiters work again, and
+    `op` elements are no longer vertically misaligned (regressions).
+  - Layout: no more gaps in multi-page lists with a vertical
+    `number-align` / `marker-align`.
+  - SVG: inline SVGs from `html.frame` respect pretty printing.
+  - Bundle: the watch server picks Content-Type for more file types; the
+    multi-page PNG/SVG error only fires if it persists to the final
+    iteration.
+  - CLI: `typst eval` exits with code 1 when the expression fails.
+
+  The complete upstream changelog lives at https://typst.app/docs/changelog/
